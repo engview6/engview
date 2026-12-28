@@ -14,7 +14,7 @@ export function Sidebar() {
       <div className="section-label">Workspace</div>
       <nav>
         {PAGES.map(([name, href]) => {
-          const on = href === "/" ? path === "/" : path.startsWith(href);
+          const on = href === "/" ? path === "/" : path.startsWith(href) || (href === "/projects" && path.startsWith("/project"));
           return <Link key={href} href={href} aria-current={on ? "page" : undefined}>{name}</Link>;
         })}
       </nav>

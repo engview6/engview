@@ -1,7 +1,0 @@
-Task ID,Project Code,WBS,Task Name,Parent Task ID,Duration Days,Planned Start,Dependencies,Actual Start,Actual Finish,Percent Complete,Is Milestone,Notes,Created At,Updated At
-T1,PRJ-0001,1,Plan,,13,2026-12-18,,,,75,No,,,
-T2,PRJ-0001,2,Build,,13,2026-12-23,"[{""task_id"":""T1"",""type"":""FS"",""lag"":0}]",,,0,No,,,
-T3,PRJ-0001,3,Test run,,5,2026-12-23,"[{""task_id"":""T2"",""type"":""FS"",""lag"":0}]",,,0,No,,,
-T4,PRJ-0001,4,Sign off,,1,2026-12-23,"[{""task_id"":""T3"",""type"":""FS"",""lag"":0}]",,,0,Yes,,,
-T5,PRJ-0001,2.1,Wiring,T2,4,2026-12-25,,,,50,No,,,
-T6,PRJ-0001,5,Kick-off,,3,2026-12-19,,,,100,No,,,

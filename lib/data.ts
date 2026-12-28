@@ -1,48 +1,28 @@
-import Papa from "papaparse";
-import type { Row } from "./schedule";
-
-export type Config = { googleClientId: string; gatewayUrl: string };
-export type Registers = { projects: Row[]; tasks: Row[]; baselines: Row[] };
-
-const FILES: Record<keyof Registers, string> = {
-  projects: "project_management_projects.csv",
-  tasks: "project_management_tasks.csv",
-  baselines: "project_management_baselines.csv",
+/** Amounts are stored as text, sometimes with thousands separators. */
+export const num = (value: string | undefined) => {
+  const n = Number(String(value ?? "").replace(/[, ]/g, ""));
+  return Number.isFinite(n) ? n : 0;
 };
-const base = process.env.NEXT_PUBLIC_BASE ?? "";
-const parse = (text: string) =>
-  Papa.parse<Row>(text.replace(/^\uFEFF/, ""), { header: true, skipEmptyLines: true }).data;
+/** A typed amount: null when blank, negative or not a number. */
+export const parseAmount = (value: string) => {
+  const s = value.replace(/[, ]/g, "");
+  const n = Number(s);
+  return s && Number.isFinite(n) && n >= 0 ? n : null;
+};
+export const money = (n: number, digits = 0) =>
+  n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
-export async function loadConfig(): Promise<Config> {
-  const response = await fetch(`${base}/config.json`, { cache: "no-store" });
-  return response.json();
-}
-
-const collect = (texts: string[]) =>
-  Object.fromEntries(Object.keys(FILES).map((key, i) => [key, parse(texts[i])])) as Registers;
-
-/** Made-up data, shown until the site is connected to Google. */
-export async function loadSample(): Promise<Registers> {
-  return collect(await Promise.all(Object.values(FILES).map(async (n) => (await fetch(`${base}/sample/${n}`)).text())));
-}
-
-/** The Apps Script checks the sign-in and the allowed-email list before returning anything. */
-export async function loadRegisters(url: string, idToken: string): Promise<Registers> {
-  if (!url.startsWith("https://script.google.com/")) throw new Error("The Google Drive connection is not set up correctly.");
-  const names = Object.values(FILES);
-  // text/plain keeps this a "simple" request: Apps Script cannot answer a CORS preflight
-  const response = await fetch(url, {
-    method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ action: "readRegisters", names, idToken }),
-  });
-  const result = await response.json().catch(() => null);
-  if (!result?.ok) throw new Error(result?.error ?? "Could not read from Google Drive.");
-  const decode = (b64: string) => new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
-  return collect(names.map((n) => decode(result.contentsBase64[n])));
-}
-
+const colombo = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date());
+export const todayIso = () => colombo();
 /** Today in Sri Lanka, as a day number. */
 export function today(): number {
-  const [y, m, d] = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date()).split("-").map(Number);
+  const [y, m, d] = colombo().split("-").map(Number);
   return Date.UTC(y, m - 1, d) / 864e5;
+}
+export const stamp = () => new Date().toLocaleString("sv-SE", { timeZone: "Asia/Colombo" }).replace(" ", "T");
+
+/** Next code such as PRJ-0004. */
+export function nextCode(rows: Record<string, string>[], column: string, prefix: string) {
+  const used = rows.map((r) => new RegExp(`^${prefix}-(\\d+)$`).exec((r[column] ?? "").trim())).map((m) => (m ? +m[1] : 0));
+  return `${prefix}-${String(Math.max(0, ...used) + 1).padStart(4, "0")}`;
 }

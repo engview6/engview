@@ -1,10 +1,29 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Sidebar } from "@/components/Sidebar";
-import { loadConfig, loadRegisters, loadSample, type Config, type Registers } from "@/lib/data";
+import { loadConfig, Store, type Config, type Data, type Key } from "@/lib/store";
 
-const DataContext = createContext<Registers | null>(null);
-export const useRegisters = () => useContext(DataContext)!;
+const StoreContext = createContext<{ store: Store; version: number } | null>(null);
+export const useStore = () => useContext(StoreContext)!.store;
+
+/** Loads the named registers for a page and reloads them after a save. */
+export function useData<K extends Key>(...keys: K[]) {
+  const { store, version } = useContext(StoreContext)!;
+  const [state, setState] = useState<{ data: Pick<Data, K> | null; error: string }>({ data: null, error: "" });
+  const wanted = keys.join();
+  useEffect(() => {
+    let live = true;
+    store.load(wanted.split(",") as Key[])
+      .then((data) => live && setState({ data: data as Pick<Data, K>, error: "" }))
+      .catch((e: Error) => live && setState({ data: null, error: e.message }));
+    return () => { live = false; };
+  }, [store, version, wanted]);
+  return state;
+}
+
+export function Waiting({ error }: { error: string }) {
+  return error ? <p className="alert">{error}</p> : <p className="loading">Loading data…</p>;
+}
 
 type Google = { accounts: { id: { initialize: (o: object) => void; renderButton: (el: HTMLElement, o: object) => void; disableAutoSelect: () => void } } };
 declare global { interface Window { google?: Google } }
@@ -39,14 +58,14 @@ function SignIn({ clientId, error, onToken }: { clientId: string; error: string;
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [config, setConfig] = useState<Config | null>(null);
   const [token, setToken] = useState("");
-  const [data, setData] = useState<Registers | null>(null);
   const [error, setError] = useState("");
+  const [version, setVersion] = useState(0);
   const sample = !!config && !config.googleClientId;
 
   const signOut = useCallback((message = "") => {
     sessionStorage.removeItem(KEY);
     window.google?.accounts.id.disableAutoSelect();
-    setToken(""); setData(null); setError(message);
+    setToken(""); setError(message);
   }, []);
   const signedIn = useCallback((t: string) => { sessionStorage.setItem(KEY, t); setError(""); setToken(t); }, []);
 
@@ -55,23 +74,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     loadConfig().then(setConfig).catch(() => setError("EngView could not load its settings."));
   }, []);
 
-  useEffect(() => {
-    if (!config || (!sample && !token)) return;
-    (sample ? loadSample() : loadRegisters(config.gatewayUrl, token))
-      .then(setData)
-      .catch((e: Error) => signOut(e.message));
-  }, [config, sample, token, signOut]);
+  const store = useMemo(() => (config && (sample || token) ? new Store(config, token, signOut) : null), [config, sample, token, signOut]);
+  useEffect(() => { if (store) store.onChange = () => setVersion((v) => v + 1); }, [store]);
+  const value = useMemo(() => (store ? { store, version } : null), [store, version]);
 
   if (!config) return <p className="loading">{error || "Loading…"}</p>;
-  if (!sample && !token) return <SignIn clientId={config.googleClientId} error={error} onToken={signedIn} />;
-  if (!data) return <p className="loading">{error || "Loading project data…"}</p>;
+  if (!value) return <SignIn clientId={config.googleClientId} error={error} onToken={signedIn} />;
 
   return (
     <div className="shell">
       <aside>
         <Sidebar />
         <div className="who">
-          <small>{sample ? "Sample data" : "Signed in"}</small>
+          <small>{sample ? "Sample mode: nothing is saved" : "Signed in"}</small>
+          <button type="button" onClick={() => value.store.refresh()}>Refresh data</button>
           {!sample && <button type="button" onClick={() => signOut()}>Sign out</button>}
         </div>
       </aside>
@@ -83,7 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="brand-pill">Aitken Spence Plantations</div>
         </div>
-        <DataContext.Provider value={data}>{children}</DataContext.Provider>
+        <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
       </main>
     </div>
   );
