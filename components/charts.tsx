@@ -1,4 +1,4 @@
-const COLOURS = ["#168447", "#4a91c7", "#e2a13a", "#c9473b", "#7a5fb5", "#2aa6a0", "#8a9a2f", "#aab8af"];
+const COLOURS = ["#649225", "#87bb40", "#2b2b2b", "#c98a12", "#7f8c6a", "#b5d585", "#a8462f", "#c9cdc0"];
 
 export function Donut({ slices, format }: { slices: [string, number][]; format: (n: number) => string }) {
   const total = slices.reduce((s, [, v]) => s + v, 0);
