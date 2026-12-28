@@ -129,7 +129,7 @@ aside nav a[aria-current="page"] { background: var(--brand); border-color: var(-
 aside .who { padding: 10px 6px; margin-top: 16px; font-size: 11px; text-align: center; }
 aside .who button { padding: 0 4px; min-height: 32px; font-size: 11px; background: transparent; border: 1px solid #5d6b49; color: #e7efd9; }
 .top-brand { background: #fff; border: 1px solid var(--ev-border); border-top: 4px solid var(--brand); border-radius: 14px; padding: 10px 16px; }
-.brand-symbol { display: none; }
+.top-brand .brand-symbol { display: none; }
 .page-header { border-bottom: 2px solid var(--brand); }
 .metric { border-top: 3px solid var(--brand); }
 .status-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
