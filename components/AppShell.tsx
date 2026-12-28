@@ -97,7 +97,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="brand-symbol">EV</div>
             <div><div className="brand-name">EngView</div><div className="brand-caption">Engineering • Projects • Investment</div></div>
           </div>
-          <div className="brand-pill">Aitken Spence Plantations</div>
+          <img className="company-logo" src={`${process.env.NEXT_PUBLIC_BASE}/aitken-spence-plantations.png`} width={221} height={43} alt="Aitken Spence Plantations" />
         </div>
         <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
       </main>

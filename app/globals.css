@@ -157,3 +157,4 @@ aside .who button { padding: 0 4px; min-height: 32px; font-size: 11px; backgroun
   aside nav { flex-direction: row; flex-wrap: wrap; justify-content: center; }
   aside nav a { width: 86px; }
 }
+.company-logo { max-width: 100%; height: auto; }
